@@ -107,7 +107,7 @@ def fit_picture_in_box(slide, img_path, left, top, width, height, pad=Inches(0.1
     return slide.shapes.add_picture(img_path, x, y, width=draw_w, height=draw_h)
 
 
-def add_footer(slide, num, total=13):
+def add_footer(slide, num, total=14):
     tb = slide.shapes.add_textbox(Inches(0.6), Inches(7.14), Inches(12.1), Inches(0.28))
     tf = tb.text_frame
     p = tf.paragraphs[0]
@@ -125,7 +125,7 @@ def main():
     prs.slide_width = Inches(13.333)
     prs.slide_height = Inches(7.5)
     blank = prs.slide_layouts[6]
-    TOTAL = 13
+    TOTAL = 14
 
     # Slide 1: Title Page with NISER Logo
     s1 = prs.slides.add_slide(blank)
@@ -190,23 +190,35 @@ def main():
     fit_picture_in_box(s3, "figures/eq_product_matrix.png", Inches(6.83), Inches(3.80), Inches(5.87), Inches(3.15))
     add_footer(s3, 3, TOTAL)
 
-    # Slide 4: n=16 TFIM Entanglement Spectrum
+    # Slide 4: 2-Qubit Entanglement Entropy Calculation (Bell vs Separable)
+    s4_calc = prs.slides.add_slide(blank)
+    set_dark_bg(s4_calc)
+    add_header(s4_calc, "2b. Computing Entanglement Entropy from Schmidt Coefficients",
+               "2-qubit calculation: why Schmidt decomposition directly quantifies entanglement")
+    add_card(s4_calc, Inches(0.6), Inches(1.40), Inches(5.9), Inches(5.40))
+    fit_picture_in_box(s4_calc, "figures/eq_calc_bell.png", Inches(0.6), Inches(1.40), Inches(5.9), Inches(5.40))
+
+    add_card(s4_calc, Inches(6.83), Inches(1.40), Inches(5.9), Inches(5.40))
+    fit_picture_in_box(s4_calc, "figures/eq_calc_sep.png", Inches(6.83), Inches(1.40), Inches(5.9), Inches(5.40))
+    add_footer(s4_calc, 4, TOTAL)
+
+    # Slide 5: n=16 TFIM Entanglement Spectrum
     s4 = prs.slides.add_slide(blank)
     set_dark_bg(s4)
     add_header(s4, "3. Application: n = 16 Transverse-Field Ising Model (TFIM)",
                "Exact diagonalization (dim = 65,536), 8 | 8 bipartition (256 × 256 SVD), critical point g = 1")
     safe_add_picture(s4, "figures/fig1_tfim_entropy_and_spectrum.png", Inches(0.7), Inches(1.45), width=Inches(11.9))
-    add_footer(s4, 4, TOTAL)
+    add_footer(s4, 5, TOTAL)
 
-    # Slide 5: Truncation vs Bond Dimension chi
+    # Slide 6: Truncation vs Bond Dimension chi
     s5 = prs.slides.add_slide(blank)
     set_dark_bg(s5)
     add_header(s5, "4. Schmidt Truncation (Bond Dimension χ) Across g = 1",
                "Truncated entropy & variational energy error vs. χ (n = 16 TFIM)")
     safe_add_picture(s5, "figures/fig2_tfim_truncation_chi.png", Inches(0.7), Inches(1.45), width=Inches(11.9))
-    add_footer(s5, 5, TOTAL)
+    add_footer(s5, 6, TOTAL)
 
-    # Slide 6: QSVT Quantum Circuit Architecture (EXCHANGED to come before QSVT Math!)
+    # Slide 7: QSVT Quantum Circuit Architecture (EXCHANGED to come before QSVT Math!)
     s6 = prs.slides.add_slide(blank)
     set_dark_bg(s6)
     add_header(s6, "5. QSVT Quantum Circuit Architecture (Qiskit — 8-Variable System)",
@@ -218,9 +230,9 @@ def main():
     add_card(s6, Inches(0.6), Inches(4.10), Inches(12.1), Inches(2.90),
              "6-Qubit QSVT Circuit for the 8-Equation System (Prep_b + Alternating Π_φ & U_A; first 3 of 15 layers shown)", None, font_size=12, title_color=ACCENT_CYAN)
     fit_picture_in_box(s6, "figures/fig_qiskit_qsvt_unit.png", Inches(0.6), Inches(4.50), Inches(12.1), Inches(2.45), pad=Inches(0.06))
-    add_footer(s6, 6, TOTAL)
+    add_footer(s6, 7, TOTAL)
 
-    # Slide 7: QSVT Intent & Matrix Inversion (EXCHANGED)
+    # Slide 8: QSVT Intent & Matrix Inversion (EXCHANGED)
     s7 = prs.slides.add_slide(blank)
     set_dark_bg(s7)
     add_header(s7, "6. QSVT: Intent & Matrix Inversion via Singular Values",
@@ -228,9 +240,9 @@ def main():
     add_card(s7, Inches(0.6), Inches(1.40), Inches(5.95), Inches(5.35))
     fit_picture_in_box(s7, "figures/eq_qsvt_intent.png", Inches(0.6), Inches(1.40), Inches(5.95), Inches(5.35))
     fit_picture_in_box(s7, "figures/fig3_qsvt_poly_inversion.png", Inches(6.70), Inches(1.40), Inches(6.05), Inches(5.35), pad=Inches(0.04))
-    add_footer(s7, 7, TOTAL)
+    add_footer(s7, 8, TOTAL)
 
-    # Slide 8: HHL Paper (IMMEDIATELY AFTER!)
+    # Slide 9: HHL Paper (IMMEDIATELY AFTER!)
     s8 = prs.slides.add_slide(blank)
     set_dark_bg(s8)
     add_header(s8, "7. Connection to HHL (Harrow, Hassidim, Lloyd, 2009)",
@@ -239,9 +251,9 @@ def main():
     add_card(s8, Inches(1.35), Inches(5.60), Inches(10.6), Inches(1.25), None, [
         "• HHL uses QPE + controlled rotation; QSVT replaces both with block encoding + phase angles."
     ], font_size=14.5)
-    add_footer(s8, 8, TOTAL)
+    add_footer(s8, 9, TOTAL)
 
-    # Slide 9: Asymptotic Complexity Comparison + Beyond Asymptotic Scaling Paper underneath
+    # Slide 10: Asymptotic Complexity Comparison + Beyond Asymptotic Scaling Paper underneath
     s9 = prs.slides.add_slide(blank)
     set_dark_bg(s9)
     add_header(s9, "8. Asymptotic Complexity Comparison",
@@ -249,9 +261,9 @@ def main():
     add_card(s9, Inches(0.9), Inches(1.28), Inches(11.5), Inches(2.55))
     safe_add_picture(s9, "figures/eq_complexity_table.png", Inches(1.25), Inches(1.38), width=Inches(10.8))
     safe_add_picture(s9, "figures/paper_qls_comp.png", Inches(2.55), Inches(3.98), width=Inches(8.2))
-    add_footer(s9, 9, TOTAL)
+    add_footer(s9, 10, TOTAL)
 
-    # Slide 10: Concrete 8-Variable Qiskit Demo + 8 Equations Box
+    # Slide 11: Concrete 8-Variable Qiskit Demo + 8 Equations Box (Success Prob removed)
     s10 = prs.slides.add_slide(blank)
     set_dark_bg(s10)
     add_header(s10, "9. Concrete 8-Variable (3-Qubit) QSVT Demo in Qiskit",
@@ -271,12 +283,12 @@ def main():
     fit_picture_in_box(s10, "figures/fig4_qsvt_8var_solution.png", Inches(4.80), Inches(1.28), Inches(4.85), Inches(3.88), pad=Inches(0.03))
     fit_picture_in_box(s10, "figures/anim_qsvt_evolution.gif", Inches(9.72), Inches(1.28), Inches(3.25), Inches(3.88), pad=Inches(0.03))
     add_card(s10, Inches(0.45), Inches(5.30), Inches(12.43), Inches(1.55), None, [
-        f"• Degree d = 15:  Fidelity = {qd['runs']['deg15']['fidelity']:.6f}   |   L2 Error = {qd['runs']['deg15']['l2_error']:.5f}   |   Success Prob = {qd['runs']['deg15']['postselect_prob']*100:.2f}%",
-        f"• Degree d = 25:  Fidelity = {qd['runs']['deg25']['fidelity']:.6f}   |   L2 Error = {qd['runs']['deg25']['l2_error']:.5f}   |   Success Prob = {qd['runs']['deg25']['postselect_prob']*100:.2f}%"
-    ], font_size=13.5)
-    add_footer(s10, 10, TOTAL)
+        f"• Degree d = 15:  Fidelity = {qd['runs']['deg15']['fidelity']:.6f}   |   L2 Error = {qd['runs']['deg15']['l2_error']:.5f}",
+        f"• Degree d = 25:  Fidelity = {qd['runs']['deg25']['fidelity']:.6f}   |   L2 Error = {qd['runs']['deg25']['l2_error']:.5f}"
+    ], font_size=14)
+    add_footer(s10, 11, TOTAL)
 
-    # Slide 11: Hybrid Proposal (concise, Slide 10b removed)
+    # Slide 12: Hybrid Proposal
     s11 = prs.slides.add_slide(blank)
     set_dark_bg(s11)
     add_header(s11, "10. Proposal: Low-Precision Hybrid QSVT + Classical Post-Processing",
@@ -295,21 +307,19 @@ def main():
         "• Error mitigation is already a form of classical post-processing.",
         "• QEC protects qubits and gates, not individual amplitudes."
     ], font_size=14, title_color=ACCENT_CYAN)
-    add_footer(s11, 11, TOTAL)
+    add_footer(s11, 12, TOTAL)
 
-    # Slide 12: All 3 Candidate Applications (1 top centered, 2 bottom aligned justified)
+    # Slide 13: All 3 Candidate Applications (1 top centered, 2 bottom aligned justified)
     s12 = prs.slides.add_slide(blank)
     set_dark_bg(s12)
     add_header(s12, "11. Candidate Applications",
                "EM Scattering (Clader et al.), Green's Functions (Tong et al.), & Inexact Newton QIPMs (Kerenidis & Prakash)")
-    # Top centered in the middle
     safe_add_picture(s12, "figures/paper_em_scattering.png", Inches(3.85), Inches(1.26), width=Inches(5.6))
-    # Bottom 2 aligned left & right
     safe_add_picture(s12, "figures/paper_greens_func.png", Inches(0.65), Inches(4.18), width=Inches(5.8))
     safe_add_picture(s12, "figures/paper_qipm.png", Inches(6.88), Inches(4.18), width=Inches(5.8))
-    add_footer(s12, 12, TOTAL)
+    add_footer(s12, 13, TOTAL)
 
-    # Slide 13: Thank You & References
+    # Slide 14: Thank You & References
     s13 = prs.slides.add_slide(blank)
     set_dark_bg(s13)
     tb_ty = s13.shapes.add_textbox(Inches(0.6), Inches(0.55), Inches(12.1), Inches(1.25))
@@ -330,10 +340,10 @@ def main():
         "6. A. Gilyén, Y. Su, G. H. Low, and N. Wiebe, \"Quantum singular value transformation and beyond,\" STOC (2019), arXiv:1806.01838.",
         "7. Google Gemini (AI research & computational verification assistant)."
     ], font_size=12.5, title_color=ACCENT_CYAN)
-    add_footer(s13, 13, TOTAL)
+    add_footer(s13, 14, TOTAL)
 
     prs.save("presentation.pptx")
-    print("[+] Saved presentation.pptx (13 slides).")
+    print("[+] Saved presentation.pptx (14 slides).")
 
 
 if __name__ == "__main__":

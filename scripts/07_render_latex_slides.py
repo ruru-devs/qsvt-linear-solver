@@ -107,6 +107,28 @@ def main():
     $\text{Schmidt rank } r = 1\text{ (Factorizable)} \qquad S_{\mathrm{vN}} = 0.0\text{ bits}$
     """, "figures/eq_product_matrix.png", width_cm="11.5cm")
 
+    # 5b. Slide 4 (Left): Explicit Entanglement Entropy Calculation - Bell State (2 qubits)
+    render_tex_to_png(r"""
+    \raggedright\normalsize
+    {\color[HTML]{06D6A0}\textbf{Fully Entangled: Bell State $|\Phi^+\rangle = \frac{1}{\sqrt{2}}(|00\rangle + |11\rangle)$}}\\[8pt]
+    $\bullet\;\text{Schmidt coeffs:}\quad \sigma_1 = \dfrac{1}{\sqrt{2}},\;\; \sigma_2 = \dfrac{1}{\sqrt{2}}$\\[6pt]
+    $\bullet\;\text{Spectrum ($\rho_A = \Sigma^2$):}\quad p_1 = \sigma_1^2 = \dfrac{1}{2},\;\; p_2 = \sigma_2^2 = \dfrac{1}{2}$\\[8pt]
+    $\bullet\;\text{Von Neumann Entropy:}$\\[4pt]
+    $\quad S_{\mathrm{vN}} = -\displaystyle\sum_{k=1}^{2} p_k \log_2 p_k = -\dfrac{1}{2}\log_2\!\left(\dfrac{1}{2}\right) - \dfrac{1}{2}\log_2\!\left(\dfrac{1}{2}\right) = \mathbf{1.0\text{ bit}}$\\[8pt]
+    $\bullet\;\text{Subsystem Purity:}\quad \operatorname{Tr}(\rho_A^2) = p_1^2 + p_2^2 = \dfrac{1}{4} + \dfrac{1}{4} = \dfrac{1}{2} < 1$
+    """, "figures/eq_calc_bell.png", width_cm="13.5cm")
+
+    # 5c. Slide 4 (Right): Explicit Entanglement Entropy Calculation - Separable State (2 qubits)
+    render_tex_to_png(r"""
+    \raggedright\normalsize
+    {\color[HTML]{FFD166}\textbf{Non-Entangled: Separable State $|+0\rangle = |+\rangle_A \otimes |0\rangle_B$}}\\[8pt]
+    $\bullet\;\text{Schmidt coeffs:}\quad \sigma_1 = 1,\;\; \sigma_2 = 0$\\[6pt]
+    $\bullet\;\text{Spectrum ($\rho_A = \Sigma^2$):}\quad p_1 = \sigma_1^2 = 1,\;\; p_2 = \sigma_2^2 = 0$\\[8pt]
+    $\bullet\;\text{Von Neumann Entropy:}$\\[4pt]
+    $\quad S_{\mathrm{vN}} = -\displaystyle\sum_{k=1}^{2} p_k \log_2 p_k = -1\cdot\log_2(1) - 0 = \mathbf{0.0\text{ bits}}$\\[8pt]
+    $\bullet\;\text{Subsystem Purity:}\quad \operatorname{Tr}(\rho_A^2) = p_1^2 + p_2^2 = 1^2 + 0^2 = 1$
+    """, "figures/eq_calc_sep.png", width_cm="13.5cm")
+
     # 6. Slide 7: QSVT Intent & Matrix Inverse (Handwaved, Clear 2D Matrices)
     render_tex_to_png(r"""
     \raggedright\normalsize
