@@ -1,0 +1,23 @@
+Dear P341 / 745 Physics Computational Lab students,
+
+
+Here is the list of DIY projects, just a list of keywords. You have to find physics
+problems where these ideas are applied, choose something which you beleive
+can finish in the remaining semester. The focus will be on Coding, plotting and
+interpretation of data in the context of the problem. You are not expected to
+discuss aspects of the physics of the problem you choose.
+
+Write relevant codes, less help you take from ChatGPT and/or Claude, more you
+will learn. Prepare a report (in your own words and not that of AI) strictly within
+4 pages.
+
+Prepare slides for presentation for 15+5 min, which will be arranged before your
+endsem exam.
+
+Int MSc
+1. Self avoiding random walk
+2. Adaptive Runge-Kutta
+3. Singular Value Decomposition
+4. Chaos
+5. Fourier analysis
+6. 1-dim Navier-Stokes equation

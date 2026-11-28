@@ -1,0 +1,103 @@
+\documentclass[10pt,a4paper,twocolumn]{article}
+\usepackage[margin=1.55cm]{geometry}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+\usepackage{microtype}
+
+\title{\textbf{QSVT-Based Quantum Linear Solvers: From SVD and Entanglement Spectra to Noise-Tolerant Hybrid Post-Processing}}
+\author{\textbf{Omm Biswal} (2411122, 3rd Year Int.\ MSc, SPS, NISER) \\ Advisor: \textbf{Prof.\ Subhasish Basak} \quad|\quad P341 / 745 Computational Physics Lab}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present an end-to-end theoretical and numerical investigation of Quantum Singular Value Transformation (QSVT) linear solvers, tracing their conceptual lineage from the Singular Value Decomposition (SVD) and bipartite Schmidt entanglement. Using sparse exact diagonalization of a $n=16$ 1D transverse-field Ising model ($\dim = 65{,}536$), we demonstrate area-law Schmidt truncation ($\chi=4$ yields fidelity $0.999995$ at $g=1.0$). We then formalize QSVT polynomial matrix inversion via block encodings and alternating projector-controlled phase rotations, synthesize symmetric QSP phase angles from scratch, and solve an explicit 8-variable ($3$-qubit) sparse linear system in Qiskit~2.6.2 with state fidelity $0.999967$ ($d=15$) and $0.999996$ ($d=25$). Finally, we test a hybrid noisy-QSVT proposal using mixed-state depolarizing channels and Qiskit Aer density-matrix simulations, showing scalar functional post-processing absorbs up to $40\%$ depolarizing noise, and critically assess three literature applications.
+\end{abstract}
+
+\section{SVD, Schmidt Decomposition, and $n=16$ TFIM}
+Any matrix $A \in \mathbb{C}^{M \times N}$ admits an SVD $A = U \Sigma V^\dagger$, where $U, V$ are unitary matrices of singular vectors and $\Sigma = \mathrm{diag}(\sigma_1, \dots, \sigma_r)$ holds non-negative singular values. Reshaping a bipartite pure state $|\psi\rangle_{AB} = \sum_{i,j} C_{ij}|i\rangle_A|j\rangle_B$ into $C \in \mathbb{C}^{d_A \times d_B}$ and taking its SVD $C = U \Sigma V^\dagger$ yields the Schmidt decomposition $|\psi\rangle_{AB} = \sum_{k=1}^r \sigma_k |u_k\rangle_A |v_k\rangle_B$. For a Bell pair $|\Phi^+\rangle = \frac{1}{\sqrt{2}}(|00\rangle + |11\rangle)$, $C = \frac{1}{\sqrt{2}}I_2$ is rank-2 inseparable with $\sigma_1=\sigma_2=1/\sqrt{2}$ and von Neumann entropy $S_{\mathrm{vN}} = -\sum_k \sigma_k^2 \log_2 \sigma_k^2 = 1.0$~bit.
+
+We apply this to the open-boundary 1D transverse-field Ising model (TFIM) for $n=16$ spins ($\dim = 2^{16} = 65{,}536$):
+\begin{equation}
+H = -\sum_{i=0}^{n-2} Z_i Z_{i+1} - g\sum_{i=0}^{n-1} X_i.
+\end{equation}
+Across a symmetric $8 \mid 8$ bipartition ($256 \times 256$ matrix), the $Z_2$-symmetric ground state exhibits a $1$-bit GHZ-like plateau ($S=1.0083$~bits at $g=0.6$), while breaking $Z_2$ symmetry with $h_z=10^{-3}$ exposes the critical entanglement peak near $g_c = 1.0$ ($S_{\mathrm{sb}} = 0.7749$~bits at $g=0.9$, $0.6068$~bits at $g=1.0$; Fig.~\ref{fig:tfim}). Truncating to $\chi=4$ Schmidt values achieves fidelity $0.999995$ and energy error $\Delta E = 2.17 \times 10^{-5}$ at $g=1.0$ (and $\Delta E \approx 3\times 10^{-7}$ at $g=0.5, 1.5$; Fig.~\ref{fig:trunc}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig1_tfim_entropy_and_spectrum.png}
+\caption{$n=16$ TFIM ($8 \mid 8$ cut): (a) half-chain entropy across $g_c=1$; (b) entanglement spectrum decay $\lambda_k^2$.}
+\label{fig:tfim}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig2_tfim_truncation_chi.png}
+\caption{Schmidt truncation of $n=16$ TFIM vs.\ $\chi$: (a) truncated entropy $S_\chi$; (b) variational energy error $\Delta E(\chi)$.}
+\label{fig:trunc}
+\end{figure}
+
+\section{QSVT Matrix Inversion \& Complexity}
+Given an $(\alpha, a, 0)$-block encoding $U_A$ such that $\tilde{\Pi} U_A \Pi = A/\alpha$ ($\|A/\alpha\|_2 \le 1$), QSVT (Gily\'en et al., arXiv:1806.01838) interleaves $U_A, U_A^\dagger$ with projector-controlled phase rotations $\Pi_\phi = e^{i\phi(2\Pi - I)}$:
+\begin{equation}
+U_{\Phi}^{\mathrm{QSVT}} = \Pi_{\phi_0} U_A \prod_{k=1}^{(d-1)/2}\!\left(\Pi_{\phi_{2k-1}} U_A^\dagger \Pi_{\phi_{2k}} U_A\right) \implies \tilde{\Pi} U_{\Phi}^{\mathrm{QSVT}} \Pi = U P(\Sigma/\alpha) V^\dagger.
+\end{equation}
+Crucially, one supplies a block encoding $U_A$ and classical phase angles $\Phi$---never the singular values themselves. Choosing an odd polynomial $P(x) \approx s/x$ on $[-1,-\delta]\cup[\delta, 1]$ bounded by $|P(x)| < 1$ and extracting $\mathrm{Re}[P(A/\alpha)] = \frac{1}{2}(U_\Phi + U_{-\Phi})$ prepares $|x\rangle \propto A^{-1}|b\rangle$.
+
+\begin{table}[h]
+\centering
+\small
+\begin{tabular}{lll}
+\toprule
+\textbf{Solver} & \textbf{Complexity (Asymptotic)} & \textbf{Output / Assumptions} \\
+\midrule
+Gauss.\ Elim. & $O(N^3)$ & Full $x \in \mathbb{C}^N$, dense \\
+Sparse CG & $O(N s \kappa \log(1/\varepsilon))$ & Full $x$, $s$-sparse SPD \\
+HHL (0811.3171) & $\tilde{O}(\log(N) s^2 \kappa^2 / \varepsilon)$ & $|x\rangle$, QPE + $R_y$ \\
+QSVT (1806.01838) & $\tilde{O}(\alpha \kappa \log(1/\varepsilon))$ (VTAA) & $|x\rangle$, block enc.\ ($\alpha$) \\
+\bottomrule
+\end{tabular}
+\caption{Stated asymptotic costs ($N\times N$, $s$-sparse, condition $\kappa$, precision $\varepsilon$). Without VTAA, direct QSVT inversion scales as $\tilde{O}(\alpha \kappa^2 \log(1/\varepsilon))$.}
+\label{tab:comp}
+\end{table}
+
+Replacing HHL's QPE and controlled rotation with QSVT improves precision scaling exponentially from $1/\varepsilon$ to $\log(1/\varepsilon)$ and eliminates the QPE register. Recent concrete oracle query-count benchmarks by Lefterovici et al.\ (arXiv:2503.21420) across random, MIPLIB simplex, and Poisson systems confirm that HHL underperforms by orders of magnitude while QSVT achieves the best performance among tested functional QLS algorithms.
+
+\section{8-Variable Qiskit QSVT Demonstration}
+We solve an $8 \times 8$ ($3$-qubit) sparse Hermitian system $A_{\mathrm{raw}} x = b$ with
+\begin{equation}
+A_{\mathrm{raw}} = 0.60\,I^{\otimes 3} + 0.15\,X_0 + 0.10\,Z_1 + 0.05\,X_1 Z_2,
+\end{equation}
+normalization $\alpha = 0.90$, eigenvalues in $[0.3758, 0.9576]$ ($\kappa = 2.548$), and an entangled 3-qubit RHS $|b\rangle$. An explicit 2-ancilla LCU circuit $U_A = \mathrm{PREP}^\dagger \cdot \mathrm{SELECT} \cdot \mathrm{PREP}$ achieves block-encoding error $1.45 \times 10^{-15}$. Symmetric QSP phases synthesized via BFGS optimization match odd Chebyshev inversion polynomials on $[0.30, 1.0]$ to $9.48 \times 10^{-8}$ (Fig.~\ref{fig:demo}a). Simulating the full 6-qubit circuit in Qiskit~2.6.2 yields state fidelity $|\langle x_{\mathrm{exact}} | x_{\mathrm{QSVT}} \rangle|^2 = \mathbf{0.999967}$ ($L_2$ error $0.00572$, $P_{\mathrm{succ}} = 8.43\%$) at degree $d=15$ and $\mathbf{0.999996}$ ($L_2$ error $0.00207$, $P_{\mathrm{succ}} = 8.45\%$) at $d=25$ (Fig.~\ref{fig:demo}b).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig4_qsvt_8var_solution.png}
+\caption{8-variable Qiskit QSVT demo: (a) amplitude match ($d=15$, $F=0.999967$); (b) fidelity convergence across layers.}
+\label{fig:demo}
+\end{figure}
+
+\section{Hybrid Proposal \& Candidate Applications}
+We examine a hybrid pipeline where a low-precision QSVT solver handles a large, sparse, well-conditioned system and classical post-processing recovers the target answer. Because QSVT outputs an amplitude-encoded state $|x\rangle$ (full tomography requires $\sim N/\varepsilon^2$ samples), the scheme targets **scalar functionals** $\langle x|M|x\rangle$ or compactly describable vectors, and must model hardware noise as a **mixed state** $\rho$. Numerical tests (Fig.~\ref{fig:hybrid}) show $d=7$ QSVT already reaches fidelity $0.9933$, and depolarizing-mitigated scalar post-processing absorbs up to $\lambda = 40\%$ mixing (RMSE $= 0.0272$ vs.\ $0.2952$ unmitigated over $4{,}000$ shots), while Aer gate-noise simulations ($p_{2q} = 10^{-3}$) confirm mixed-state purity decay ($0.6942$).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig5_hybrid_noise_absorption.png}
+\caption{Hybrid noise study: (a) mitigated scalar RMSE vs.\ depolarizing noise $\lambda$; (b) Aer gate-noise mixed-state fidelity/purity ($d=7$).}
+\label{fig:hybrid}
+\end{figure}
+
+\textbf{Candidate Applications:} (1) \emph{EM scattering} (Clader et al., arXiv:1301.2340): scalar radar cross section via preconditioned FEM, though Scherer et al.\ (arXiv:1505.06552) showed explicit oracle circuits require $\sim 10^8$ qubits and $\sim 10^{29}$ depth at $N = 3.32\times 10^8$. (2) \emph{Green's functions} (Tong et al., arXiv:2008.13295): $(H - E_0 - \omega - i\eta)x = b$ for scalar spectra; unpreconditioned $\kappa \propto \|H\|/\eta$ (motivating fast-inversion preconditioning), and ground-state preparation remains hard. (3) \emph{Inexact Newton steps in QIPMs} (Kerenidis \& Prakash, arXiv:1808.09266): tolerates noisy steps, but full Newton-vector tomography limits speedup to polynomial and requires inexact-feasible IPM convergence guarantees.
+
+\begin{thebibliography}{9}\small
+\bibitem{hhl} A.\ W.\ Harrow, A.\ Hassidim, S.\ Lloyd, \textit{Phys.\ Rev.\ Lett.} \textbf{103}, 150502 (2009), arXiv:0811.3171.
+\bibitem{gilyen} A.\ Gily\'en, Y.\ Su, G.\ H.\ Low, N.\ Wiebe, \textit{STOC} (2019), arXiv:1806.01838.
+\bibitem{lefterovici} A.-I.\ Lefterovici et al., \textit{IEEE Trans.\ Quantum Eng.} (2025), arXiv:2503.21420.
+\bibitem{clader} B.\ D.\ Clader, B.\ C.\ Jacobs, C.\ R.\ Sprouse, \textit{Phys.\ Rev.\ Lett.} \textbf{110}, 250504 (2013); A.\ Scherer et al., arXiv:1505.06552.
+\bibitem{tong} Y.\ Tong, D.\ An, N.\ Wiebe, L.\ Lin, \textit{Phys.\ Rev.\ A} \textbf{104}, 032422 (2021), arXiv:2008.13295.
+\bibitem{kp} I.\ Kerenidis, A.\ Prakash, \textit{ACM Trans.\ Quantum Comput.} (2020), arXiv:1808.09266.
+\end{thebibliography}
+\end{document}
