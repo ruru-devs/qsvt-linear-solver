@@ -1,12 +1,12 @@
 \documentclass[10pt,a4paper,twocolumn]{article}
-\usepackage[margin=1.55cm]{geometry}
+\usepackage[margin=1.6cm]{geometry}
 \usepackage{amsmath,amssymb,amsfonts}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{hyperref}
 \usepackage{microtype}
 
-\title{\textbf{QSVT-Based Quantum Linear Solvers: From SVD and Entanglement Spectra to Noise-Tolerant Hybrid Post-Processing}}
+\title{\textbf{From SVD and Schmidt Decomposition to QSVT-Based Quantum Linear Solvers}}
 \author{\textbf{Omm Biswal} (2411122, 3rd Year Int.\ MSc, SPS, NISER) \\ Advisor: \textbf{Prof.\ Subhasish Basak} \quad|\quad P341 / 745 Computational Physics Lab}
 \date{\today}
 
@@ -14,17 +14,34 @@
 \maketitle
 
 \begin{abstract}
-We present an end-to-end theoretical and numerical investigation of Quantum Singular Value Transformation (QSVT) linear solvers, tracing their conceptual lineage from the Singular Value Decomposition (SVD) and bipartite Schmidt entanglement. Using sparse exact diagonalization of a $n=16$ 1D transverse-field Ising model ($\dim = 65{,}536$), we demonstrate area-law Schmidt truncation ($\chi=4$ yields fidelity $0.999995$ at $g=1.0$). We then formalize QSVT polynomial matrix inversion via block encodings and alternating projector-controlled phase rotations, synthesize symmetric QSP phase angles from scratch, and solve an explicit 8-variable ($3$-qubit) sparse linear system in Qiskit~2.6.2 with state fidelity $0.999967$ ($d=15$) and $0.999996$ ($d=25$). Finally, we test a hybrid noisy-QSVT proposal using mixed-state depolarizing channels and Qiskit Aer density-matrix simulations, showing scalar functional post-processing absorbs up to $40\%$ depolarizing noise, and critically assess three literature applications.
+The Singular Value Decomposition (SVD) is one of the most versatile factorizations in linear algebra and quantum mechanics. In this project, we first use SVD to formulate the Schmidt decomposition of bipartite quantum states—illustrating inseparability on a Bell pair and analyzing the entanglement spectrum, von Neumann entropy, and bond-dimension truncation ($\chi$) of a $n=16$ 1D transverse-field Ising model (TFIM) across its critical point $g_c = 1$. We then show how this same singular-value perspective underpins Quantum Singular Value Transformation (QSVT) for solving linear systems $Ax = b$. By embedding $A/\alpha$ into a unitary block encoding and applying a polynomial approximation of $1/x$ to its singular values, QSVT performs the same task as the Harrow--Hassidim--Lloyd (HHL) algorithm without Quantum Phase Estimation, achieving exponential precision scaling $\log(1/\varepsilon)$. We demonstrate this on an 8-variable ($3$-qubit) linear system in Qiskit~2.6.2 (fidelity $0.999967$ at degree $15$) and conclude with a hybrid low-precision QSVT + classical post-processing proposal alongside three literature applications.
 \end{abstract}
 
-\section{SVD, Schmidt Decomposition, and $n=16$ TFIM}
-Any matrix $A \in \mathbb{C}^{M \times N}$ admits an SVD $A = U \Sigma V^\dagger$, where $U, V$ are unitary matrices of singular vectors and $\Sigma = \mathrm{diag}(\sigma_1, \dots, \sigma_r)$ holds non-negative singular values. Reshaping a bipartite pure state $|\psi\rangle_{AB} = \sum_{i,j} C_{ij}|i\rangle_A|j\rangle_B$ into $C \in \mathbb{C}^{d_A \times d_B}$ and taking its SVD $C = U \Sigma V^\dagger$ yields the Schmidt decomposition $|\psi\rangle_{AB} = \sum_{k=1}^r \sigma_k |u_k\rangle_A |v_k\rangle_B$. For a Bell pair $|\Phi^+\rangle = \frac{1}{\sqrt{2}}(|00\rangle + |11\rangle)$, $C = \frac{1}{\sqrt{2}}I_2$ is rank-2 inseparable with $\sigma_1=\sigma_2=1/\sqrt{2}$ and von Neumann entropy $S_{\mathrm{vN}} = -\sum_k \sigma_k^2 \log_2 \sigma_k^2 = 1.0$~bit.
-
-We apply this to the open-boundary 1D transverse-field Ising model (TFIM) for $n=16$ spins ($\dim = 2^{16} = 65{,}536$):
+\section{SVD and the Schmidt Decomposition}
+Any complex matrix $A \in \mathbb{C}^{M \times N}$ of rank $r \le \min(M, N)$ can be factored via the Singular Value Decomposition (SVD):
 \begin{equation}
-H = -\sum_{i=0}^{n-2} Z_i Z_{i+1} - g\sum_{i=0}^{n-1} X_i.
+A = U \Sigma V^\dagger,
 \end{equation}
-Across a symmetric $8 \mid 8$ bipartition ($256 \times 256$ matrix), the $Z_2$-symmetric ground state exhibits a $1$-bit GHZ-like plateau ($S=1.0083$~bits at $g=0.6$), while breaking $Z_2$ symmetry with $h_z=10^{-3}$ exposes the critical entanglement peak near $g_c = 1.0$ ($S_{\mathrm{sb}} = 0.7749$~bits at $g=0.9$, $0.6068$~bits at $g=1.0$; Fig.~\ref{fig:tfim}). Truncating to $\chi=4$ Schmidt values achieves fidelity $0.999995$ and energy error $\Delta E = 2.17 \times 10^{-5}$ at $g=1.0$ (and $\Delta E \approx 3\times 10^{-7}$ at $g=0.5, 1.5$; Fig.~\ref{fig:trunc}).
+where $U \in \mathbb{C}^{M \times M}$ and $V \in \mathbb{C}^{N \times N}$ are unitary matrices ($U^\dagger U = I_M$, $V^\dagger V = I_N$) holding the left and right singular vectors $|u_k\rangle$ and $|v_k\rangle$, and $\Sigma \in \mathbb{R}^{M \times N}$ is diagonal with non-negative singular values $\sigma_1 \ge \sigma_2 \ge \dots \ge \sigma_r > 0$. Geometrically, $V^\dagger$ rotates into an orthonormal input basis, $\Sigma$ stretches each axis by $\sigma_k$, and $U$ rotates into the output basis ($A|v_k\rangle = \sigma_k |u_k\rangle$). The condition number $\kappa = \sigma_{\max}/\sigma_{\min}$ measures how sensitive $Ax = b$ is to inversion.
+
+In quantum mechanics, any pure bipartite state $|\psi\rangle_{AB} = \sum_{i,j} C_{ij}|i\rangle_A |j\rangle_B$ on $\mathcal{H}_A \otimes \mathcal{H}_B$ defines a coefficient matrix $C \in \mathbb{C}^{d_A \times d_B}$. Taking the SVD $C = U \Sigma V^\dagger$ yields the **Schmidt decomposition**:
+\begin{equation}
+|\psi\rangle_{AB} = \sum_{k=1}^{r} \sigma_k |u_k\rangle_A |v_k\rangle_B, \qquad \sum_{k=1}^{r} \sigma_k^2 = 1.
+\end{equation}
+Here the singular values $\sigma_k$ are the Schmidt coefficients, $\{\sigma_k^2\}$ is the entanglement spectrum, and the von Neumann entanglement entropy is $S_{\mathrm{vN}} = -\sum_k \sigma_k^2 \log_2 \sigma_k^2$. For the maximally entangled Bell state $|\Phi^+\rangle = \frac{1}{\sqrt{2}}(|00\rangle + |11\rangle)$,
+\begin{equation}
+C = \begin{pmatrix} 1/\sqrt{2} & 0 \\ 0 & 1/\sqrt{2} \end{pmatrix} = I_2 \begin{pmatrix} 1/\sqrt{2} & 0 \\ 0 & 1/\sqrt{2} \end{pmatrix} I_2,
+\end{equation}
+which has Schmidt rank $r = 2$ ($\sigma_1 = \sigma_2 = 1/\sqrt{2}$, $S_{\mathrm{vN}} = 1.0$~bit) and cannot be factored into a single product state, unlike $|+0\rangle$ whose coefficient matrix has rank $1$ ($\sigma = [1, 0]$, $S_{\mathrm{vN}} = 0$).
+
+\section{$n = 16$ 1D TFIM: Entanglement \& Truncation}
+We apply the Schmidt decomposition to the ground state $|\psi_0\rangle$ of the open-boundary 1D transverse-field Ising model (TFIM) for $n = 16$ spins ($\dim = 2^{16} = 65{,}536$):
+\begin{equation}
+H = -\sum_{i=0}^{n-2} Z_i Z_{i+1} - g \sum_{i=0}^{n-1} X_i.
+\end{equation}
+Splitting the chain into two equal halves ($8 \mid 8$ qubits) reshapes $|\psi_0\rangle$ into a $256 \times 256$ matrix. As shown in Fig.~\ref{fig:tfim}, the $Z_2$-symmetric ground state approaches a $1$-bit GHZ cat plateau ($S = 1.0083$~bits at $g = 0.6$) in the ordered phase, while adding a tiny symmetry-breaking field ($h_z = 10^{-3}$) reveals the critical entanglement peak near $g_c = 1$ ($0.7749$~bits at $g=0.9$, $0.6068$~bits at $g=1.0$) before decaying to $0.1282$~bits at $g = 2.0$.
+
+Because the entanglement spectrum $\lambda_k^2$ decays rapidly, truncating the SVD to only the largest $\chi$ Schmidt coefficients preserves the ground state remarkably well (Fig.~\ref{fig:trunc}): keeping just $\chi = 4$ out of $256$ modes yields fidelity $0.999995$ and variational energy error $\Delta E = 2.17 \times 10^{-5}$ at criticality $g = 1.0$ (and $\Delta E \approx 3\times 10^{-7}$ at $g = 0.5, 1.5$).
 
 \begin{figure}[t]
 \centering
@@ -36,61 +53,57 @@ Across a symmetric $8 \mid 8$ bipartition ($256 \times 256$ matrix), the $Z_2$-s
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figures/fig2_tfim_truncation_chi.png}
-\caption{Schmidt truncation of $n=16$ TFIM vs.\ $\chi$: (a) truncated entropy $S_\chi$; (b) variational energy error $\Delta E(\chi)$.}
+\caption{Schmidt truncation of $n=16$ TFIM vs.\ $\chi$: (a) truncated entropy $S_\chi$; (b) energy error $\Delta E(\chi)$.}
 \label{fig:trunc}
 \end{figure}
 
-\section{QSVT Matrix Inversion \& Complexity}
-Given an $(\alpha, a, 0)$-block encoding $U_A$ such that $\tilde{\Pi} U_A \Pi = A/\alpha$ ($\|A/\alpha\|_2 \le 1$), QSVT (Gily\'en et al., arXiv:1806.01838) interleaves $U_A, U_A^\dagger$ with projector-controlled phase rotations $\Pi_\phi = e^{i\phi(2\Pi - I)}$:
-\begin{equation}
-U_{\Phi}^{\mathrm{QSVT}} = \Pi_{\phi_0} U_A \prod_{k=1}^{(d-1)/2}\!\left(\Pi_{\phi_{2k-1}} U_A^\dagger \Pi_{\phi_{2k}} U_A\right) \implies \tilde{\Pi} U_{\Phi}^{\mathrm{QSVT}} \Pi = U P(\Sigma/\alpha) V^\dagger.
-\end{equation}
-Crucially, one supplies a block encoding $U_A$ and classical phase angles $\Phi$---never the singular values themselves. Choosing an odd polynomial $P(x) \approx s/x$ on $[-1,-\delta]\cup[\delta, 1]$ bounded by $|P(x)| < 1$ and extracting $\mathrm{Re}[P(A/\alpha)] = \frac{1}{2}(U_\Phi + U_{-\Phi})$ prepares $|x\rangle \propto A^{-1}|b\rangle$.
+\section{QSVT, HHL, and Complexity}
+Suppose we wish to solve $Ax = b$ on a quantum computer, preparing $|x\rangle \propto A^{-1}|b\rangle$. Since $A = U \Sigma V^\dagger$, its inverse is $A^{-1} = V \Sigma^{-1} U^\dagger$, i.e., applying $f(x) = 1/x$ to the singular values.
+
+In **Quantum Singular Value Transformation (QSVT)** (Gily\'en et al., arXiv:1806.01838), we do not compute or pass the singular values explicitly. Instead, we embed $A/\alpha$ ($\|A/\alpha\|_2 \le 1$) as the top-left block of a unitary **block encoding** $U_A$, and interleave $U_A$ with projector-controlled phase rotations $\Pi_\phi$ parameterized by classical phase angles $\Phi = (\phi_0, \dots, \phi_d)$. These angles define an odd polynomial $P(x) \approx s/x$ on $[-1, -\delta] \cup [\delta, 1]$ (Fig.~\ref{fig:poly}), transforming $A/\alpha \mapsto U P(\Sigma/\alpha) V^\dagger \approx (s\alpha) A^{-1}$.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\linewidth]{figures/fig3_qsvt_poly_inversion.png}
+\caption{(a) Odd QSVT polynomial $P(x) \approx s/x$ on $[0.3, 1]$ with eigenvalues of our $8\times 8$ system; (b) QSP phase angles ($d=15$).}
+\label{fig:poly}
+\end{figure}
+
+This achieves the same goal as the **HHL algorithm** (Harrow, Hassidim, Lloyd, arXiv:0811.3171), but replaces HHL's Quantum Phase Estimation (QPE) and controlled-$R_y$ rotation with a single block-encoding loop, improving precision scaling exponentially from $1/\varepsilon$ to $\log(1/\varepsilon)$ (Table~\ref{tab:comp}). Recent oracle query-count benchmarks by Lefterovici et al.\ (arXiv:2503.21420) across random, MIPLIB simplex, and Poisson systems confirm that HHL underperforms by orders of magnitude while QSVT performs best among tested functional QLS algorithms.
 
 \begin{table}[h]
 \centering
-\small
+\scriptsize
+\setlength{\tabcolsep}{4pt}
 \begin{tabular}{lll}
 \toprule
-\textbf{Solver} & \textbf{Complexity (Asymptotic)} & \textbf{Output / Assumptions} \\
+\textbf{Solver} & \textbf{Complexity} & \textbf{Output / Notes} \\
 \midrule
-Gauss.\ Elim. & $O(N^3)$ & Full $x \in \mathbb{C}^N$, dense \\
+Gauss.\ Elim. & $O(N^3)$ & Full $x$, dense \\
 Sparse CG & $O(N s \kappa \log(1/\varepsilon))$ & Full $x$, $s$-sparse SPD \\
-HHL (0811.3171) & $\tilde{O}(\log(N) s^2 \kappa^2 / \varepsilon)$ & $|x\rangle$, QPE + $R_y$ \\
-QSVT (1806.01838) & $\tilde{O}(\alpha \kappa \log(1/\varepsilon))$ (VTAA) & $|x\rangle$, block enc.\ ($\alpha$) \\
+HHL (0811.3171) & $\tilde{O}(\log N\, s^2 \kappa^2 / \varepsilon)$ & $|x\rangle$, QPE + $R_y$ \\
+QSVT (1806.01838) & $\tilde{O}(\alpha \kappa \log(1/\varepsilon))$ & $|x\rangle$, block enc.\ ($\alpha$) \\
 \bottomrule
 \end{tabular}
-\caption{Stated asymptotic costs ($N\times N$, $s$-sparse, condition $\kappa$, precision $\varepsilon$). Without VTAA, direct QSVT inversion scales as $\tilde{O}(\alpha \kappa^2 \log(1/\varepsilon))$.}
+\caption{Stated asymptotic complexities ($N\times N$, $s$-sparse, condition $\kappa$, precision $\varepsilon$). Direct QSVT without VTAA scales as $\tilde{O}(\alpha \kappa^2 \log(1/\varepsilon))$.}
 \label{tab:comp}
 \end{table}
 
-Replacing HHL's QPE and controlled rotation with QSVT improves precision scaling exponentially from $1/\varepsilon$ to $\log(1/\varepsilon)$ and eliminates the QPE register. Recent concrete oracle query-count benchmarks by Lefterovici et al.\ (arXiv:2503.21420) across random, MIPLIB simplex, and Poisson systems confirm that HHL underperforms by orders of magnitude while QSVT achieves the best performance among tested functional QLS algorithms.
-
-\section{8-Variable Qiskit QSVT Demonstration}
-We solve an $8 \times 8$ ($3$-qubit) sparse Hermitian system $A_{\mathrm{raw}} x = b$ with
+\section{8-Variable Qiskit Demo \& Hybrid Proposal}
+We solve an $8 \times 8$ ($3$-qubit) sparse Hermitian system $A_{\mathrm{raw}} x = b$ in Qiskit~2.6.2, where
 \begin{equation}
 A_{\mathrm{raw}} = 0.60\,I^{\otimes 3} + 0.15\,X_0 + 0.10\,Z_1 + 0.05\,X_1 Z_2,
 \end{equation}
-normalization $\alpha = 0.90$, eigenvalues in $[0.3758, 0.9576]$ ($\kappa = 2.548$), and an entangled 3-qubit RHS $|b\rangle$. An explicit 2-ancilla LCU circuit $U_A = \mathrm{PREP}^\dagger \cdot \mathrm{SELECT} \cdot \mathrm{PREP}$ achieves block-encoding error $1.45 \times 10^{-15}$. Symmetric QSP phases synthesized via BFGS optimization match odd Chebyshev inversion polynomials on $[0.30, 1.0]$ to $9.48 \times 10^{-8}$ (Fig.~\ref{fig:demo}a). Simulating the full 6-qubit circuit in Qiskit~2.6.2 yields state fidelity $|\langle x_{\mathrm{exact}} | x_{\mathrm{QSVT}} \rangle|^2 = \mathbf{0.999967}$ ($L_2$ error $0.00572$, $P_{\mathrm{succ}} = 8.43\%$) at degree $d=15$ and $\mathbf{0.999996}$ ($L_2$ error $0.00207$, $P_{\mathrm{succ}} = 8.45\%$) at $d=25$ (Fig.~\ref{fig:demo}b).
+with $\alpha = 0.90$ and $\kappa = 2.548$. An explicit 2-ancilla LCU block encoding $U_A = \mathrm{PREP}^\dagger \cdot \mathrm{SELECT} \cdot \mathrm{PREP}$ achieves error $1.45 \times 10^{-15}$. Simulating the full 6-qubit QSVT circuit yields state fidelity $|\langle x_{\mathrm{exact}} | x_{\mathrm{QSVT}} \rangle|^2 = \mathbf{0.999967}$ ($L_2$ error $0.00572$, success probability $8.43\%$) at degree $d=15$, and $\mathbf{0.999996}$ at $d=25$ (Fig.~\ref{fig:demo}).
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\linewidth]{figures/fig4_qsvt_8var_solution.png}
-\caption{8-variable Qiskit QSVT demo: (a) amplitude match ($d=15$, $F=0.999967$); (b) fidelity convergence across layers.}
+\caption{8-variable Qiskit QSVT demo: (a) amplitude comparison ($d=15$, $F=0.999967$); (b) layer-by-layer fidelity convergence.}
 \label{fig:demo}
 \end{figure}
 
-\section{Hybrid Proposal \& Candidate Applications}
-We examine a hybrid pipeline where a low-precision QSVT solver handles a large, sparse, well-conditioned system and classical post-processing recovers the target answer. Because QSVT outputs an amplitude-encoded state $|x\rangle$ (full tomography requires $\sim N/\varepsilon^2$ samples), the scheme targets **scalar functionals** $\langle x|M|x\rangle$ or compactly describable vectors, and must model hardware noise as a **mixed state** $\rho$. Numerical tests (Fig.~\ref{fig:hybrid}) show $d=7$ QSVT already reaches fidelity $0.9933$, and depolarizing-mitigated scalar post-processing absorbs up to $\lambda = 40\%$ mixing (RMSE $= 0.0272$ vs.\ $0.2952$ unmitigated over $4{,}000$ shots), while Aer gate-noise simulations ($p_{2q} = 10^{-3}$) confirm mixed-state purity decay ($0.6942$).
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figures/fig5_hybrid_noise_absorption.png}
-\caption{Hybrid noise study: (a) mitigated scalar RMSE vs.\ depolarizing noise $\lambda$; (b) Aer gate-noise mixed-state fidelity/purity ($d=7$).}
-\label{fig:hybrid}
-\end{figure}
-
-\textbf{Candidate Applications:} (1) \emph{EM scattering} (Clader et al., arXiv:1301.2340): scalar radar cross section via preconditioned FEM, though Scherer et al.\ (arXiv:1505.06552) showed explicit oracle circuits require $\sim 10^8$ qubits and $\sim 10^{29}$ depth at $N = 3.32\times 10^8$. (2) \emph{Green's functions} (Tong et al., arXiv:2008.13295): $(H - E_0 - \omega - i\eta)x = b$ for scalar spectra; unpreconditioned $\kappa \propto \|H\|/\eta$ (motivating fast-inversion preconditioning), and ground-state preparation remains hard. (3) \emph{Inexact Newton steps in QIPMs} (Kerenidis \& Prakash, arXiv:1808.09266): tolerates noisy steps, but full Newton-vector tomography limits speedup to polynomial and requires inexact-feasible IPM convergence guarantees.
+\textbf{Hybrid Proposal:} Because a quantum solver outputs a state $|x\rangle$ (full tomography costs $\sim N/\varepsilon^2$ samples) and hardware noise produces a mixed state $\rho$, we propose pairing a low-precision QSVT solver with classical post-processing for **scalar** ($\langle x|M|x\rangle$) or **compressible** targets. Our noise tests show $d=7$ QSVT already reaches fidelity $0.9933$, and depolarizing-mitigated scalar readout absorbs up to $40\%$ mixing (RMSE $0.0272$ vs.\ $0.2952$ raw). Literature candidates include: (1) \emph{EM scattering} (Clader et al., arXiv:1301.2340; Scherer et al., arXiv:1505.06552 showing $\sim 10^8$ qubits with oracles), (2) \emph{Green's functions} (Tong et al., arXiv:2008.13295; $\kappa \propto \|H\|/\eta$ unpreconditioned, hard ground-state prep), and (3) \emph{Inexact Newton QIPMs} (Kerenidis \& Prakash, arXiv:1808.09266; polynomial speedup limited by vector tomography).
 
 \begin{thebibliography}{9}\small
 \bibitem{hhl} A.\ W.\ Harrow, A.\ Hassidim, S.\ Lloyd, \textit{Phys.\ Rev.\ Lett.} \textbf{103}, 150502 (2009), arXiv:0811.3171.
