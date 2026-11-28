@@ -11,11 +11,15 @@
 \date{\today}
 
 \begin{document}
+\twocolumn[
+\begin{@twocolumnfalse}
 \maketitle
-
 \begin{abstract}
-The Singular Value Decomposition (SVD) is one of the most versatile factorizations in linear algebra and quantum mechanics. In this project, we first use SVD to formulate the Schmidt decomposition of bipartite quantum states—illustrating inseparability on a Bell pair and analyzing the entanglement spectrum, von Neumann entropy, and bond-dimension truncation ($\chi$) of a $n=16$ 1D transverse-field Ising model (TFIM) across its critical point $g_c = 1$. We then show how this same singular-value perspective underpins Quantum Singular Value Transformation (QSVT) for solving linear systems $Ax = b$. By embedding $A/\alpha$ into a unitary block encoding and applying a polynomial approximation of $1/x$ to its singular values, QSVT performs the same task as the Harrow--Hassidim--Lloyd (HHL) algorithm without Quantum Phase Estimation, achieving exponential precision scaling $\log(1/\varepsilon)$. We demonstrate this on an 8-variable ($3$-qubit) linear system in Qiskit~2.6.2 (fidelity $0.999967$ at degree $15$) and conclude with a hybrid low-precision QSVT + classical post-processing proposal alongside three literature applications.
+The Singular Value Decomposition (SVD) is one of the most versatile factorizations in linear algebra and quantum mechanics. In this project, we first use SVD to formulate the Schmidt decomposition of bipartite quantum states---illustrating inseparability on a Bell pair and analyzing the entanglement spectrum, von Neumann entropy, and bond-dimension truncation ($\chi$) of a $n=16$ 1D transverse-field Ising model (TFIM) across its critical point $g_c = 1$. We then show how this same singular-value perspective underpins Quantum Singular Value Transformation (QSVT) for solving linear systems $Ax = b$. By embedding $A/\alpha$ into a unitary block encoding and applying a polynomial approximation of $1/x$ to its singular values, QSVT performs the same task as the Harrow--Hassidim--Lloyd (HHL) algorithm without Quantum Phase Estimation, achieving exponential precision scaling $\log(1/\varepsilon)$. We demonstrate this on an 8-variable ($3$-qubit) linear system in Qiskit~2.6.2 (fidelity $0.999967$ at degree $15$) and conclude with a hybrid low-precision QSVT + classical post-processing proposal alongside three literature applications.
 \end{abstract}
+\vspace{1.0em}
+\end{@twocolumnfalse}
+]
 
 \section{SVD and the Schmidt Decomposition}
 Any complex matrix $A \in \mathbb{C}^{M \times N}$ of rank $r \le \min(M, N)$ can be factored via the Singular Value Decomposition (SVD):
@@ -24,7 +28,7 @@ A = U \Sigma V^\dagger,
 \end{equation}
 where $U \in \mathbb{C}^{M \times M}$ and $V \in \mathbb{C}^{N \times N}$ are unitary matrices ($U^\dagger U = I_M$, $V^\dagger V = I_N$) holding the left and right singular vectors $|u_k\rangle$ and $|v_k\rangle$, and $\Sigma \in \mathbb{R}^{M \times N}$ is diagonal with non-negative singular values $\sigma_1 \ge \sigma_2 \ge \dots \ge \sigma_r > 0$. Geometrically, $V^\dagger$ rotates into an orthonormal input basis, $\Sigma$ stretches each axis by $\sigma_k$, and $U$ rotates into the output basis ($A|v_k\rangle = \sigma_k |u_k\rangle$). The condition number $\kappa = \sigma_{\max}/\sigma_{\min}$ measures how sensitive $Ax = b$ is to inversion.
 
-In quantum mechanics, any pure bipartite state $|\psi\rangle_{AB} = \sum_{i,j} C_{ij}|i\rangle_A |j\rangle_B$ on $\mathcal{H}_A \otimes \mathcal{H}_B$ defines a coefficient matrix $C \in \mathbb{C}^{d_A \times d_B}$. Taking the SVD $C = U \Sigma V^\dagger$ yields the **Schmidt decomposition**:
+In quantum mechanics, any pure bipartite state $|\psi\rangle_{AB} = \sum_{i,j} C_{ij}|i\rangle_A |j\rangle_B$ on $\mathcal{H}_A \otimes \mathcal{H}_B$ defines a coefficient matrix $C \in \mathbb{C}^{d_A \times d_B}$. Taking the SVD $C = U \Sigma V^\dagger$ yields the \textbf{Schmidt decomposition}:
 \begin{equation}
 |\psi\rangle_{AB} = \sum_{k=1}^{r} \sigma_k |u_k\rangle_A |v_k\rangle_B, \qquad \sum_{k=1}^{r} \sigma_k^2 = 1.
 \end{equation}
@@ -60,7 +64,7 @@ Because the entanglement spectrum $\lambda_k^2$ decays rapidly, truncating the S
 \section{QSVT, HHL, and Complexity}
 Suppose we wish to solve $Ax = b$ on a quantum computer, preparing $|x\rangle \propto A^{-1}|b\rangle$. Since $A = U \Sigma V^\dagger$, its inverse is $A^{-1} = V \Sigma^{-1} U^\dagger$, i.e., applying $f(x) = 1/x$ to the singular values.
 
-In **Quantum Singular Value Transformation (QSVT)** (Gily\'en et al., arXiv:1806.01838), we do not compute or pass the singular values explicitly. Instead, we embed $A/\alpha$ ($\|A/\alpha\|_2 \le 1$) as the top-left block of a unitary **block encoding** $U_A$, and interleave $U_A$ with projector-controlled phase rotations $\Pi_\phi$ parameterized by classical phase angles $\Phi = (\phi_0, \dots, \phi_d)$. These angles define an odd polynomial $P(x) \approx s/x$ on $[-1, -\delta] \cup [\delta, 1]$ (Fig.~\ref{fig:poly}), transforming $A/\alpha \mapsto U P(\Sigma/\alpha) V^\dagger \approx (s\alpha) A^{-1}$.
+In \textbf{Quantum Singular Value Transformation (QSVT)} (Gily\'en et al., arXiv:1806.01838), we do not compute or pass the singular values explicitly. Instead, we embed $A/\alpha$ ($\|A/\alpha\|_2 \le 1$) as the top-left block of a unitary \textbf{block encoding} $U_A$, and interleave $U_A$ with projector-controlled phase rotations $\Pi_\phi$ parameterized by classical phase angles $\Phi = (\phi_0, \dots, \phi_d)$. These angles define an odd polynomial $P(x) \approx s/x$ on $[-1, -\delta] \cup [\delta, 1]$ (Fig.~\ref{fig:poly}), transforming $A/\alpha \mapsto U P(\Sigma/\alpha) V^\dagger \approx (s\alpha) A^{-1}$.
 
 \begin{figure}[t]
 \centering
@@ -69,7 +73,7 @@ In **Quantum Singular Value Transformation (QSVT)** (Gily\'en et al., arXiv:1806
 \label{fig:poly}
 \end{figure}
 
-This achieves the same goal as the **HHL algorithm** (Harrow, Hassidim, Lloyd, arXiv:0811.3171), but replaces HHL's Quantum Phase Estimation (QPE) and controlled-$R_y$ rotation with a single block-encoding loop, improving precision scaling exponentially from $1/\varepsilon$ to $\log(1/\varepsilon)$ (Table~\ref{tab:comp}). Recent oracle query-count benchmarks by Lefterovici et al.\ (arXiv:2503.21420) across random, MIPLIB simplex, and Poisson systems confirm that HHL underperforms by orders of magnitude while QSVT performs best among tested functional QLS algorithms.
+This achieves the same goal as the \textbf{HHL algorithm} (Harrow, Hassidim, Lloyd, arXiv:0811.3171), but replaces HHL's Quantum Phase Estimation (QPE) and controlled-$R_y$ rotation with a single block-encoding loop, improving precision scaling exponentially from $1/\varepsilon$ to $\log(1/\varepsilon)$ (Table~\ref{tab:comp}). Recent oracle query-count benchmarks by Lefterovici et al.\ (arXiv:2503.21420) across random, MIPLIB simplex, and Poisson systems confirm that HHL underperforms by orders of magnitude while QSVT performs best among tested functional QLS algorithms.
 
 \begin{table}[h]
 \centering
@@ -103,7 +107,7 @@ with $\alpha = 0.90$ and $\kappa = 2.548$. An explicit 2-ancilla LCU block encod
 \label{fig:demo}
 \end{figure}
 
-\textbf{Hybrid Proposal:} Because a quantum solver outputs a state $|x\rangle$ (full tomography costs $\sim N/\varepsilon^2$ samples) and hardware noise produces a mixed state $\rho$, we propose pairing a low-precision QSVT solver with classical post-processing for **scalar** ($\langle x|M|x\rangle$) or **compressible** targets. Our noise tests show $d=7$ QSVT already reaches fidelity $0.9933$, and depolarizing-mitigated scalar readout absorbs up to $40\%$ mixing (RMSE $0.0272$ vs.\ $0.2952$ raw). Literature candidates include: (1) \emph{EM scattering} (Clader et al., arXiv:1301.2340; Scherer et al., arXiv:1505.06552 showing $\sim 10^8$ qubits with oracles), (2) \emph{Green's functions} (Tong et al., arXiv:2008.13295; $\kappa \propto \|H\|/\eta$ unpreconditioned, hard ground-state prep), and (3) \emph{Inexact Newton QIPMs} (Kerenidis \& Prakash, arXiv:1808.09266; polynomial speedup limited by vector tomography).
+\textbf{Hybrid Proposal:} Because a quantum solver outputs a state $|x\rangle$ (full tomography costs $\sim N/\varepsilon^2$ samples) and hardware noise produces a mixed state $\rho$, we propose pairing a low-precision QSVT solver with classical post-processing for \textbf{scalar} ($\langle x|M|x\rangle$) or \textbf{compressible} targets. Our noise tests show $d=7$ QSVT already reaches fidelity $0.9933$, and depolarizing-mitigated scalar readout absorbs up to $40\%$ mixing (RMSE $0.0272$ vs.\ $0.2952$ raw). Literature candidates include: (1) \emph{EM scattering} (Clader et al., arXiv:1301.2340; Scherer et al., arXiv:1505.06552 showing $\sim 10^8$ qubits with oracles), (2) \emph{Green's functions} (Tong et al., arXiv:2008.13295; $\kappa \propto \|H\|/\eta$ unpreconditioned, hard ground-state prep), and (3) \emph{Inexact Newton QIPMs} (Kerenidis \& Prakash, arXiv:1808.09266; polynomial speedup limited by vector tomography).
 
 \begin{thebibliography}{9}\small
 \bibitem{hhl} A.\ W.\ Harrow, A.\ Hassidim, S.\ Lloyd, \textit{Phys.\ Rev.\ Lett.} \textbf{103}, 150502 (2009), arXiv:0811.3171.

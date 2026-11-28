@@ -12,6 +12,7 @@ build_presentation.py - Builds presentation.pptx (13 slides) with:
 
 import os
 import json
+from PIL import Image
 from pptx import Presentation
 from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
@@ -90,6 +91,22 @@ def safe_add_picture(slide, img_path, left, top, width=None, height=None):
     return None
 
 
+def fit_picture_in_box(slide, img_path, left, top, width, height, pad=Inches(0.12)):
+    """Scales and centers an image strictly inside (left, top, width, height) preserving aspect ratio."""
+    if not os.path.exists(img_path):
+        return None
+    with Image.open(img_path) as im:
+        iw, ih = im.size
+    max_w = max(Inches(0.5), width - 2 * pad)
+    max_h = max(Inches(0.5), height - 2 * pad)
+    scale = min(max_w / iw, max_h / ih)
+    draw_w = int(iw * scale)
+    draw_h = int(ih * scale)
+    x = int(left + (width - draw_w) / 2)
+    y = int(top + (height - draw_h) / 2)
+    return slide.shapes.add_picture(img_path, x, y, width=draw_w, height=draw_h)
+
+
 def add_footer(slide, num, total=13):
     tb = slide.shapes.add_textbox(Inches(0.6), Inches(7.14), Inches(12.1), Inches(0.28))
     tf = tb.text_frame
@@ -151,11 +168,11 @@ def main():
     set_dark_bg(s2)
     add_header(s2, "1. Singular Value Decomposition (SVD)",
                "Decomposing any matrix into orthogonal rotations and non-negative scaling")
-    add_card(s2, Inches(0.6), Inches(1.35), Inches(12.1), Inches(2.15))
-    safe_add_picture(s2, "figures/eq_svd_main.png", Inches(1.6), Inches(1.48), width=Inches(10.1))
+    add_card(s2, Inches(0.6), Inches(1.30), Inches(12.1), Inches(2.45))
+    fit_picture_in_box(s2, "figures/eq_svd_main.png", Inches(0.6), Inches(1.30), Inches(12.1), Inches(2.45))
 
-    add_card(s2, Inches(0.6), Inches(3.75), Inches(12.1), Inches(3.15))
-    safe_add_picture(s2, "figures/eq_svd_components.png", Inches(1.1), Inches(4.05), width=Inches(11.1))
+    add_card(s2, Inches(0.6), Inches(3.92), Inches(12.1), Inches(3.02))
+    fit_picture_in_box(s2, "figures/eq_svd_components.png", Inches(0.6), Inches(3.92), Inches(12.1), Inches(3.02))
     add_footer(s2, 2, TOTAL)
 
     # Slide 3: Schmidt Decomposition & Bell State Singular Matrix (LaTeX + 2D Matrices)
@@ -163,14 +180,14 @@ def main():
     set_dark_bg(s3)
     add_header(s3, "2. Schmidt Decomposition & Bell State Singular Matrix",
                "SVD of a bipartite pure state coefficient matrix C")
-    add_card(s3, Inches(0.6), Inches(1.32), Inches(12.1), Inches(2.1))
-    safe_add_picture(s3, "figures/eq_schmidt_general.png", Inches(1.2), Inches(1.42), width=Inches(10.9))
+    add_card(s3, Inches(0.6), Inches(1.28), Inches(12.1), Inches(2.35))
+    fit_picture_in_box(s3, "figures/eq_schmidt_general.png", Inches(0.6), Inches(1.28), Inches(12.1), Inches(2.35))
 
-    add_card(s3, Inches(0.6), Inches(3.65), Inches(5.9), Inches(3.25))
-    safe_add_picture(s3, "figures/eq_bell_matrix.png", Inches(0.85), Inches(3.85), width=Inches(5.4))
+    add_card(s3, Inches(0.6), Inches(3.80), Inches(5.9), Inches(3.15))
+    fit_picture_in_box(s3, "figures/eq_bell_matrix.png", Inches(0.6), Inches(3.80), Inches(5.9), Inches(3.15))
 
-    add_card(s3, Inches(6.83), Inches(3.65), Inches(5.87), Inches(3.25))
-    safe_add_picture(s3, "figures/eq_product_matrix.png", Inches(7.08), Inches(3.85), width=Inches(5.35))
+    add_card(s3, Inches(6.83), Inches(3.80), Inches(5.87), Inches(3.15))
+    fit_picture_in_box(s3, "figures/eq_product_matrix.png", Inches(6.83), Inches(3.80), Inches(5.87), Inches(3.15))
     add_footer(s3, 3, TOTAL)
 
     # Slide 4: n=16 TFIM Entanglement Spectrum
@@ -192,15 +209,15 @@ def main():
     # Slide 6: QSVT Quantum Circuit Architecture (EXCHANGED to come before QSVT Math!)
     s6 = prs.slides.add_slide(blank)
     set_dark_bg(s6)
-    add_header(s6, "5. QSVT Quantum Circuit Architecture (Qiskit)",
-               "Block encoding U_A + alternating projector-controlled phase rotations")
-    add_card(s6, Inches(0.6), Inches(1.32), Inches(12.1), Inches(2.62),
-             "Block Encoding U_A (2 LCU Ancillas + 3 System Qubits)", None, font_size=12, title_color=ACCENT_TEAL)
-    safe_add_picture(s6, "figures/fig_qiskit_block_encoding.png", Inches(0.8), Inches(1.78), width=Inches(11.7))
+    add_header(s6, "5. QSVT Quantum Circuit Architecture (Qiskit — 8-Variable System)",
+               "Exact 6-qubit Qiskit circuit for our 8-equation system: LCU block encoding U_A + alternating phase rotations")
+    add_card(s6, Inches(0.6), Inches(1.26), Inches(12.1), Inches(2.74),
+             "Block Encoding U_A of the 8×8 Matrix A_raw (2 LCU Ancillas + 3 System Qubits)", None, font_size=12, title_color=ACCENT_TEAL)
+    fit_picture_in_box(s6, "figures/fig_qiskit_block_encoding.png", Inches(0.6), Inches(1.66), Inches(12.1), Inches(2.30), pad=Inches(0.06))
 
-    add_card(s6, Inches(0.6), Inches(4.08), Inches(12.1), Inches(2.88),
-             "QSVT Alternating Phase-Rotation Circuit", None, font_size=12, title_color=ACCENT_CYAN)
-    safe_add_picture(s6, "figures/fig_qiskit_qsvt_unit.png", Inches(0.8), Inches(4.54), width=Inches(11.7))
+    add_card(s6, Inches(0.6), Inches(4.10), Inches(12.1), Inches(2.90),
+             "6-Qubit QSVT Circuit for the 8-Equation System (Prep_b + Alternating Π_φ & U_A; first 3 of 15 layers shown)", None, font_size=12, title_color=ACCENT_CYAN)
+    fit_picture_in_box(s6, "figures/fig_qiskit_qsvt_unit.png", Inches(0.6), Inches(4.50), Inches(12.1), Inches(2.45), pad=Inches(0.06))
     add_footer(s6, 6, TOTAL)
 
     # Slide 7: QSVT Intent & Matrix Inversion (EXCHANGED)
@@ -209,8 +226,8 @@ def main():
     add_header(s7, "6. QSVT: Intent & Matrix Inversion via Singular Values",
                "Supplying a block encoding U_A and phase angles Φ (not singular values) to approximate A⁻¹")
     add_card(s7, Inches(0.6), Inches(1.40), Inches(5.95), Inches(5.35))
-    safe_add_picture(s7, "figures/eq_qsvt_intent.png", Inches(0.78), Inches(1.65), width=Inches(5.6))
-    safe_add_picture(s7, "figures/fig3_qsvt_poly_inversion.png", Inches(6.75), Inches(1.65), width=Inches(6.0))
+    fit_picture_in_box(s7, "figures/eq_qsvt_intent.png", Inches(0.6), Inches(1.40), Inches(5.95), Inches(5.35))
+    fit_picture_in_box(s7, "figures/fig3_qsvt_poly_inversion.png", Inches(6.70), Inches(1.40), Inches(6.05), Inches(5.35), pad=Inches(0.04))
     add_footer(s7, 7, TOTAL)
 
     # Slide 8: HHL Paper (IMMEDIATELY AFTER!)
@@ -234,17 +251,29 @@ def main():
     safe_add_picture(s9, "figures/paper_qls_comp.png", Inches(2.55), Inches(3.98), width=Inches(8.2))
     add_footer(s9, 9, TOTAL)
 
-    # Slide 10: Concrete 8-Variable Qiskit Demo
+    # Slide 10: Concrete 8-Variable Qiskit Demo + 8 Equations Box
     s10 = prs.slides.add_slide(blank)
     set_dark_bg(s10)
     add_header(s10, "9. Concrete 8-Variable (3-Qubit) QSVT Demo in Qiskit",
                f"6-Qubit Circuit (κ = {qd['kappa']:.3f})  |  Fidelity = {qd['runs']['deg15']['fidelity']:.6f} (d=15), {qd['runs']['deg25']['fidelity']:.6f} (d=25)")
-    safe_add_picture(s10, "figures/fig4_qsvt_8var_solution.png", Inches(0.55), Inches(1.55), width=Inches(7.7))
-    safe_add_picture(s10, "figures/anim_qsvt_evolution.gif", Inches(8.4), Inches(1.55), width=Inches(4.4))
-    add_card(s10, Inches(0.55), Inches(5.15), Inches(12.2), Inches(1.65), None, [
+
+    add_card(s10, Inches(0.45), Inches(1.30), Inches(4.25), Inches(3.85), "The 8 Linear Equations (Ax = b)", [
+        "0.70 x₀ + 0.15 x₁ + 0.05 x₂ = 0.673",
+        "0.15 x₀ + 0.70 x₁ + 0.05 x₃ = 0.247",
+        "0.05 x₀ + 0.50 x₂ + 0.15 x₃ = 0.187",
+        "0.05 x₁ + 0.15 x₂ + 0.50 x₃ = 0.119",
+        "0.70 x₄ + 0.15 x₅ − 0.05 x₆ = 0.246",
+        "0.15 x₄ + 0.70 x₅ − 0.05 x₇ = 0.090",
+        "−0.05 x₄ + 0.50 x₆ + 0.15 x₇ = 0.512",
+        "−0.05 x₅ + 0.15 x₆ + 0.50 x₇ = 0.325"
+    ], font_size=11.5, title_color=ACCENT_TEAL)
+
+    fit_picture_in_box(s10, "figures/fig4_qsvt_8var_solution.png", Inches(4.80), Inches(1.28), Inches(4.85), Inches(3.88), pad=Inches(0.03))
+    fit_picture_in_box(s10, "figures/anim_qsvt_evolution.gif", Inches(9.72), Inches(1.28), Inches(3.25), Inches(3.88), pad=Inches(0.03))
+    add_card(s10, Inches(0.45), Inches(5.30), Inches(12.43), Inches(1.55), None, [
         f"• Degree d = 15:  Fidelity = {qd['runs']['deg15']['fidelity']:.6f}   |   L2 Error = {qd['runs']['deg15']['l2_error']:.5f}   |   Success Prob = {qd['runs']['deg15']['postselect_prob']*100:.2f}%",
         f"• Degree d = 25:  Fidelity = {qd['runs']['deg25']['fidelity']:.6f}   |   L2 Error = {qd['runs']['deg25']['l2_error']:.5f}   |   Success Prob = {qd['runs']['deg25']['postselect_prob']*100:.2f}%"
-    ], font_size=14.5)
+    ], font_size=13.5)
     add_footer(s10, 10, TOTAL)
 
     # Slide 11: Hybrid Proposal (concise, Slide 10b removed)
