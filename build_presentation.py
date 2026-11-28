@@ -215,7 +215,11 @@ def main():
     set_dark_bg(s5)
     add_header(s5, "4. Schmidt Truncation (Bond Dimension χ) Across g = 1",
                "Truncated entropy & variational energy error vs. χ (n = 16 TFIM)")
-    safe_add_picture(s5, "figures/fig2_tfim_truncation_chi.png", Inches(0.7), Inches(1.45), width=Inches(11.9))
+    fit_picture_in_box(s5, "figures/fig2_tfim_truncation_chi.png", Inches(0.6), Inches(1.26), Inches(12.1), Inches(4.55), pad=Inches(0.04))
+    add_card(s5, Inches(0.6), Inches(5.88), Inches(12.1), Inches(1.16), None, [
+        "• χ = 4 / 256 modes:  ΔE = 3.86×10⁻⁷ (g=0.5),  3.26×10⁻⁷ (g=1.5),  and 2.17×10⁻⁵ with 99.9995% fidelity at criticality (g=1.0).",
+        "• Takeaway: Out of 65,536 amplitudes (256 Schmidt modes), just χ = 4 modes recover 99.9995% of the critical ground state."
+    ], font_size=12.5)
     add_footer(s5, 6, TOTAL)
 
     # Slide 7: QSVT Quantum Circuit Architecture (EXCHANGED to come before QSVT Math!)
